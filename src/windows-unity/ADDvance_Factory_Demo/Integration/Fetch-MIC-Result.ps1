@@ -1,6 +1,6 @@
 param(
-    [string] $MicHost = 'mic-711on@<DEVICE_IP>',
-    [string] $RemotePath = '/home/mic-711on/addvance/sixslot_mic/camera_pair/result.json'
+    [string] $MicHost = '<DEVICE_USER>@<DEVICE_IP>',
+    [string] $RemotePath = '/home/<DEVICE_USER>/addvance/sixslot_mic/camera_pair/result.json'
 )
 $ErrorActionPreference = 'Stop'
 $Inbox = Join-Path $PSScriptRoot 'Inbox'

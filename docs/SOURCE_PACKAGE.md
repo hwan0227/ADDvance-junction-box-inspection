@@ -278,10 +278,10 @@ if not exist "Integration\Inbox\result.json" copy "Integration\Examples\result.p
 
 ### 2. 현장 MIC의 누락 원본을 먼저 확보
 
-12월 11일 주소는 `192.168.0.4`였고, 12월 14일 장비 기록에서는 `192.168.0.82`였다. 아래는 후자 기준이다. 실제 주소가 다르면 먼저 변경한다. MIC 터미널에서 `hostname -I`로 확인할 수 있다. Windows CMD에서 아래 명령은 원본을 읽어 로컬 임시 압축 파일을 만든다. 벨트를 움직이거나 검사를 요청하지 않는다.
+12월 11일 주소는 `<DEVICE_IP>`였고, 12월 14일 장비 기록에서는 `<DEVICE_IP>`였다. 아래는 후자 기준이다. 실제 주소가 다르면 먼저 변경한다. MIC 터미널에서 `hostname -I`로 확인할 수 있다. Windows CMD에서 아래 명령은 원본을 읽어 로컬 임시 압축 파일을 만든다. 벨트를 움직이거나 검사를 요청하지 않는다.
 
 ```cmd
-set "ADDVANCE_MIC_HOST=mic-711on@192.168.0.82"
+set "ADDVANCE_MIC_HOST=<DEVICE_USER>@<DEVICE_IP>"
 ssh -T %ADDVANCE_MIC_HOST% "cd ~/addvance && tar -czf - sixslot_mic/*.py sixslot_mic/*.sh sixslot_mic/layout_4slot_demo.json sixslot_mic/camera_pair/rig_origin.json sixslot_mic/camera_pair/seat_baseline.json runs/fail2_pilot/model.json" > "%USERPROFILE%\Downloads\ADDvance_MIC_private.tar.gz" && tar -tf "%USERPROFILE%\Downloads\ADDvance_MIC_private.tar.gz"
 ```
 
@@ -311,7 +311,7 @@ ESP32는 Windows PC의 **COM7, 115200 baud**에 연결한다. Windows OpenSSH와
 
 ```cmd
 cd /d "02_Windows_Unity\ADDvance_Factory_Demo\Integration"
-set "ADDVANCE_MIC_HOST=mic-711on@192.168.0.82"
+set "ADDVANCE_MIC_HOST=<DEVICE_USER>@<DEVICE_IP>"
 set "ADDVANCE_ESP_PORT=COM7"
 py -3 -m pip install pyserial
 py -3 -u live_inspection_station.py --station

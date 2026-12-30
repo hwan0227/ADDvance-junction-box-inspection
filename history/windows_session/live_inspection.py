@@ -21,7 +21,7 @@ import zlib
 
 INBOX = Path(__file__).resolve().parent / "Inbox"
 SESSION_FILE = INBOX / "mic-session.json"
-DEFAULT_HOST = "mic-711on@<DEVICE_IP>"
+DEFAULT_HOST = "<DEVICE_USER>@<DEVICE_IP>"
 REMOTE_PORT = 18765
 HTTP = build_opener(ProxyHandler({}))
 SORT_COMMANDS = {"PASS": "0", "FAIL1": "1", "FAIL2": "2"}

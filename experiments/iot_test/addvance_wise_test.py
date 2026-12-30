@@ -24,7 +24,7 @@ from edgesync360edgehubedgesdk.Model.Edge import (
 # Import EdgeAgent before the SDK's MQTT adapter to satisfy SDK 1.0.2.1 imports.
 agent_module = importlib.import_module("edgesync360edgehubedgesdk.EdgeAgent")
 DEVICE = "ADDvance_Inspector"
-MIC_HOST = "mic-711on@<DEVICE_IP>"
+MIC_HOST = "<DEVICE_USER>@<DEVICE_IP>"
 DCCS_URL = "https://api-dccs-ensaas.practice.cloud.advantech.com"
 COUNTS = ("totalCount", "passCount", "failCount",
           "defect_missing", "defect_unseated", "defect_wrong")

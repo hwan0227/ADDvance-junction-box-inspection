@@ -1,0 +1,9 @@
+# Python dependencies used across src/ and experiments/
+# Versions were not pinned on the field device; install latest compatible.
+numpy
+opencv-python
+Pillow
+scipy
+ultralytics
+pyserial
+paho-mqtt

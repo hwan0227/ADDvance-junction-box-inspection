@@ -6,7 +6,7 @@ Unity `6000.6.7f1` 원본 프로젝트, Windows x64 빌드 스크립트, COM7과
 
 ## Unity에서 실물 검사 1회
 
-1. Unity를 실행할 Windows PC에 ESP32를 연결합니다. 기본 설정은 `COM7`, 115200 baud이며, MIC SSH 대상은 `mic-711on@<DEVICE_IP>`입니다. 이 PC의 CMD에서 `py -3 -m pip install pyserial`로 통신 패키지를 설치합니다. MIC에서는 기존 `~/addvance/sixslot_mic/run_camera_colorreg_test.sh`가 동작해야 합니다.
+1. Unity를 실행할 Windows PC에 ESP32를 연결합니다. 기본 설정은 `COM7`, 115200 baud이며, MIC SSH 대상은 `<DEVICE_USER>@<DEVICE_IP>`입니다. 이 PC의 CMD에서 `py -3 -m pip install pyserial`로 통신 패키지를 설치합니다. MIC에서는 기존 `~/addvance/sixslot_mic/run_camera_colorreg_test.sh`가 동작해야 합니다.
 2. Unity Editor에서 `Tools → ADDvance → Open Factory Demo → Play`를 실행하거나 Windows 빌드 EXE를 엽니다. 제품을 시작점에 한 개 놓고 벨트와 분류 게이트 주변을 비웁니다.
 3. 화면 **오른쪽 위 SIMULATION / SWITCH TO LIVE MIC**를 누른 뒤 **왼쪽 아래 START LIVE**를 한 번 누릅니다. Windows 콘솔에 SSH 또는 sudo 비밀번호 입력이 뜨면 기존 계정 비밀번호를 입력합니다.
 4. Unity에서 `MOVING → INSPECTING → SORTING → DONE`을 확인합니다. MIC 파일의 새 검사 ID, 판정과 불량 슬롯이 표시됩니다. `DONE`은 ESP의 분류 종료 응답입니다. 실제로 떨어진 분류통도 확인합니다.
@@ -41,7 +41,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Windows.ps1
    powershell -NoProfile -ExecutionPolicy Bypass -File .\Integration\Fetch-MIC-Result.ps1
    ```
 
-   기본 SSH 대상은 `mic-711on@<DEVICE_IP>`이고 기본 원격 파일은 `/home/mic-711on/addvance/sixslot_mic/camera_pair/result.json`입니다. 원격 경로가 다르면 스크립트에 `-RemotePath "/실제/경로/result.json"`을 추가합니다. 이 명령은 기존 결과 한 건을 복사합니다. 촬영이나 ESP 동작을 요청하지 않습니다.
+   기본 SSH 대상은 `<DEVICE_USER>@<DEVICE_IP>`이고 기본 원격 파일은 `/home/<DEVICE_USER>/addvance/sixslot_mic/camera_pair/result.json`입니다. 원격 경로가 다르면 스크립트에 `-RemotePath "/실제/경로/result.json"`을 추가합니다. 이 명령은 기존 결과 한 건을 복사합니다. 촬영이나 ESP 동작을 요청하지 않습니다.
 
 3. Unity Editor에서는 `Tools → ADDvance → Open Factory Demo → Play`를 누릅니다. Windows 빌드에서는 EXE를 엽니다. 둘 다 오른쪽 위의 **MIC RESULT FILE**에서 복사한 검사 ID·판정·슬롯을 확인합니다. 점검 중인 검사와 같은 `inspection_id`인지 확인합니다. 장비 없이 표시만 확인할 때는 `Integration\Examples\result.fail.json`을 `Integration\Inbox\result.json`으로 복사합니다.
 
@@ -50,7 +50,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Windows.ps1
 제공받은 MIC Pilot 코드에서 `mic_panel.py`는 MIC의 `127.0.0.1:8765`에서 실행됩니다. Windows에서는 SSH 터널을 사용합니다.
 
 ```powershell
-ssh -L 8765:127.0.0.1:8765 mic-711on@<DEVICE_IP>
+ssh -L 8765:127.0.0.1:8765 <DEVICE_USER>@<DEVICE_IP>
 ```
 
 MIC에서 패키지 설치와 필요한 설정을 마친 뒤 `mic_panel.py`를 켜면 Windows 브라우저의 `http://127.0.0.1:8765/`에서 패널을 볼 수 있습니다. 버튼은 HTML에서 받은 토큰을 사용해 아래와 같은 요청을 전송합니다. **이 예시는 요청 형식이며 지금 COM7 구성에서 실행할 명령이 아닙니다.**

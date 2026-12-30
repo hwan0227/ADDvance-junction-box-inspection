@@ -180,7 +180,7 @@ def main():
     try:
         publish("CONNECTING", "Checking MIC and COM port")
         import serial
-        host = os.environ.get("ADDVANCE_MIC_HOST", "mic-711on@<DEVICE_IP>")
+        host = os.environ.get("ADDVANCE_MIC_HOST", "<DEVICE_USER>@<DEVICE_IP>")
         port = os.environ.get("ADDVANCE_ESP_PORT", "COM7")
         ssh = shutil.which("ssh")
         if not ssh:

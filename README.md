@@ -13,6 +13,26 @@ Inha University — 김시원(해양과학과) · 김예린(인공지능공학�
 > 확보하지 못해 이 저장소만으로는 전체 시스템을 단독 실행할 수 없습니다. 확보 범위와 누락 항목은
 > `docs/SOURCE_PACKAGE.md`에 명시했습니다.
 
+## Demo
+
+| 시스템 구성 | 실물 분류 + Unity 디지털 트윈 | WISE-IoTSuite 대시보드 |
+|---|---|---|
+| ![시스템 구성](docs/assets/system-overview.jpg) | ![분류와 디지털 트윈](docs/assets/sorting-digital-twin.jpg) | ![대시보드](docs/assets/dashboard.jpg) |
+
+시연 영상(74초)에서는 컨베이어 이송 → 듀얼 카메라 촬영 → MIC-711D 슬롯별 판정(불확실 시 VLM 재검사)
+→ ESP32 빈소팅 → Unity 디지털 트윈·IoTSuite 대시보드 기록까지 전 과정을 확인할 수 있습니다.
+
+## My Contributions — 이정환 (팀장)
+
+소프트웨어 전반을 담당했습니다.
+
+- Edge AI 검사 파이프라인 설계·구현 (슬롯 정렬, 색상·높이 분석, PASS/FAIL1/FAIL2/FAIL3 판정)
+- 선택적 VLM 재판정 구조 설계와 성능 평가 (검출률 77.1% → 96.4%, VLM 호출 -94.1%)
+- MIC-711D · ESP32 · Windows 스테이션 연동과 자동 분류 제어 소프트웨어
+- Unity 디지털 트윈과 WISE-IoTSuite 대시보드 연동
+
+하드웨어 제작(컨베이어·분류 구조물 등)은 팀원들이 담당했습니다.
+
 ## Highlights
 
 - **Edge 1차 판정 + 선택적 VLM 재판정**: Advantech MIC-711D(Orin NX)에서 먼저 판정하고, 불확실한 슬롯만 crop해 원격 VLM(SmolVLM2-2.2B)으로 재판정

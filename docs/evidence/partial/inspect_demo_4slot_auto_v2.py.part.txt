@@ -1,0 +1,35 @@
+    if image.size != (640, 480):
+        raise ValueError(f"{view}: 기준 해상도는 640×480입니다. 현재 {image.size}")
+    shift = np.array([dx / 640, dy / 480] * 2)
+    print(f"{view}: 단자 {best[0][0]}/{len(anchors)}, 이동 x={dx:.0f}px y={dy:.0f}px")
+    return aligned
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--colors", nargs=4, required=True, choices=demo.COLORS)
+args = parser.parse_args()
+
+base = json.loads(Path("layout_4slot_demo.json").read_text())["rig4"]
+top = read_real_image(Path("camera_pair/A.jpg"))
+side = read_real_image(Path("camera_pair/B.jpg"))
+try:
+    roi = {"side": align(side, "side", base["side"])}
+except ValueError as error:
+    print(f"위치 확인 실패: {error}")
+    print("제품 최종: REVIEW")
+    raise SystemExit(0)
+try:
+    roi["top"] = align(top, "top", base["top"])
+except ValueError as error:
+    print(f"상단 위치 보류: {error} | 측면 검사 계속")
+    top = None
+
+rows = demo.inspect(
+    top, side, roi, YOLO("../models/best.pt") if top is not None else None,
+    json.loads(Path("../runs/fail2_pilot/model.json").read_text()),
+    args.colors, "http://127.0.0.1:9932",
+)
+for slot, expected, top_label, observed, source, score, seat, edge, vlm, final in rows:
+    print(f"슬롯 {slot} | 기준 {expected} | 색 {observed} [{source}] "
+          f"| 체결 {seat} | VLM {vlm} | 최종 {final}")
+print("제품 최종:", product_code(row[-1] for row in rows))

@@ -1,0 +1,27 @@
+﻿12월 MIC 파일명,장비 표시 크기,확보 상태,수록 경로
+add_wise_hook.py,2.1K,원문 없음,
+benchmark_addvance_6slot.py,14K,"11월 보관본, 현장 동일성 미확인",01_MIC/addvance/sixslot_mic/benchmark_addvance_6slot.py
+color_reg.py,28K,일부만 있음,06_Evidence/partial/color_reg.py.part.txt
+color_reg_v4_backup.py,17K,원문 없음,
+color_reg_v6_1.py,28K,원문 없음,
+color_reg_v6.py,27K,원문 없음,
+esp_once.py,3.0K,원문 없음,
+esp_once_v2.py,4.3K,원문 없음,
+focus_sweep.py,2.7K,원문 없음,
+inspect_demo_4slot_auto.py,3.5K,일부만 있음,06_Evidence/partial/inspect_demo_4slot_auto.py.part.txt
+inspect_demo_4slot_auto_v2.py,3.6K,일부만 있음,06_Evidence/partial/inspect_demo_4slot_auto_v2.py.part.txt
+inspect_demo_4slot_auto_v3.py,3.6K,12월 cat 전문,01_MIC/addvance/sixslot_mic/inspect_demo_4slot_auto_v3.py
+inspect_demo_4slot.py,3.2K,"11월 보관본, 현장 동일성 미확인",05_History/mic_1125/inspect_demo_4slot.py
+inspect_demo_4slot_v2.py,3.4K,일부만 있음,06_Evidence/partial/inspect_demo_4slot_v2.py.part.txt
+inspect_demo_4slot_v3.py,4.6K,"11월 보관본, 현장 동일성 미확인",05_History/mic_1125/inspect_demo_4slot_v3.py
+inspect_demo_4slot_v4.py,4.8K,12월 cat 전문,01_MIC/addvance/sixslot_mic/inspect_demo_4slot_v4.py
+inspector.py,20K,일부만 있음,06_Evidence/partial/inspector.py.part.txt
+mic_panel_esp.py,5.9K,원문 없음,
+result_out.py,4.2K,원문 없음,
+score_addvance_6slot_v2.py,15K,"11월 보관본, 현장 동일성 미확인",01_MIC/addvance/sixslot_mic/score_addvance_6slot_v2.py
+side_scale.py,4.8K,"11월 구본만 있음, 12월 원문 없음",05_History/mic_1127/side_scale.py
+slot_align_check.py,7.5K,원문 없음,
+train_addvance_6slot.py,6.9K,"11월 보관본, 현장 동일성 미확인",01_MIC/addvance/sixslot_mic/train_addvance_6slot.py
+vlm_reference_review.py,9.2K,"11월 보관본, 현장 동일성 미확인",01_MIC/addvance/sixslot_mic/vlm_reference_review.py
+wise_payload.py,4.5K,원문 없음,
+wise_send.py,5.7K,원문 없음,

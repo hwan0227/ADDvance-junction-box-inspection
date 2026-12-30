@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>ADDvance 6구 ROI 설정</title>
+<style>
+body { font: 16px system-ui, sans-serif; max-width: 980px; margin: 32px auto; padding: 0 18px; color: #183449 }
+label { display: block; margin: 12px 0 }
+button { margin: 4px 6px 4px 0; padding: 7px 12px }
+canvas { display: block; width: 100%; height: auto; margin: 10px 0; touch-action: none; cursor: crosshair }
+#status { min-height: 24px }
+</style>
+<h1>6구 슬롯 위치 설정</h1>
+<p>실제 평가와 다른 정상 사진으로 위치를 맞추세요. 상단과 측면에서 모두 <strong>같은 물리 슬롯 1번부터 6번까지</strong> 순서대로 사각형을 그리세요. 상단은 퓨즈와 빈 소켓 위치, 측면은 돌출된 퓨즈와 소켓 윗면이 들어오게 잡습니다.</p>
+<label>촬영 설정 ID <input id="setup" value="rig1"></label>
+<label>상단 기준 사진 <input type="file" id="top" accept="image/*"></label>
+<label>측면 기준 사진 <input type="file" id="side" accept="image/*"></label>
+<button id="viewTop">상단 선택</button><button id="viewSide">측면 선택</button><button id="undo">마지막 사각형 취소</button>
+<p id="status" aria-live="polite"></p>
+<canvas id="canvas" width="900" height="200"></canvas>
+<button id="save">이 설정 저장</button><button id="download">layout.json 다운로드</button>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+const photos = {top:null, side:null}, rois = {top:[], side:[]};
+const layouts = Object.create(null);
+let view = "top", start = null, pointer = null;
+function coordinates(event) {
+  const r = canvas.getBoundingClientRect();
+  return [Math.min(1, Math.max(0, (event.clientX-r.left)/r.width)),
+          Math.min(1, Math.max(0, (event.clientY-r.top)/r.height))];
+}
+function rectangle(a,b) {
+  return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+}
+function drawBox(box, label) {
+  const [x,y,x2,y2] = box;
+  const left = x*canvas.width, top = y*canvas.height;
+  ctx.strokeStyle="#00f4ca"; ctx.lineWidth=2;
+  ctx.strokeRect(left,top,(x2-x)*canvas.width,(y2-y)*canvas.height);
+  ctx.font="bold 18px system-ui"; ctx.fillStyle="#00f4ca";
+  ctx.fillText(label,left+4,top+20);
+}
+function draw() {
+  const image=photos[view];
+  if (image) { canvas.width=Math.min(900,image.width); canvas.height=Math.round(canvas.width*image.height/image.width); }
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if (image) ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  rois[view].forEach((box,i)=>drawBox(box,String(i+1)));
+  if(start && pointer) drawBox(rectangle(start,pointer),"");
+  $("status").textContent = `${view==="top"?"상단":"측면"} ${rois[view].length}/6 · 저장된 설정 ${Object.keys(layouts).join(", ") || "없음"}`;
+}
+for (const name of ["top","side"]) $(name).onchange = async event => {
+  const file=event.target.files[0];
+  if(!file) return;
+  try { photos[name]=await createImageBitmap(file,{imageOrientation:"from-image"}); }
+  catch(error) { alert("이미지를 열 수 없습니다: "+error.message); return; }
+  rois[name]=[]; start=pointer=null; view=name; draw();
+};
+function select(name) { view=name; start=pointer=null; draw(); }
+$("viewTop").onclick=()=>select("top"); $("viewSide").onclick=()=>select("side");
+$("undo").onclick=()=>{rois[view].pop();draw();};
+canvas.onpointerdown=event=>{
+  if(!photos[view] || rois[view].length>=6) return;
+  canvas.setPointerCapture(event.pointerId); start=coordinates(event); pointer=start;
+};
+canvas.onpointermove=event=>{if(start){pointer=coordinates(event);draw();}};
+canvas.onpointercancel=()=>{start=pointer=null;draw();};
+canvas.onpointerup=event=>{
+  if(!start) return;
+  const box=rectangle(start,coordinates(event));
+  start=pointer=null;
+  if((box[2]-box[0])*photos[view].width>=12 && (box[3]-box[1])*photos[view].height>=12)
+    rois[view].push(box.map(x=>Number(x.toFixed(6))));
+  draw();
+};
+$("save").onclick=()=>{
+  const id=$("setup").value.trim();
+  if(!id || ["top","side"].some(key=>rois[key].length!==6)) {
+    alert("설정 ID와 두 사진의 슬롯 6개를 모두 입력하세요.");return;
+  }
+  layouts[id]=JSON.parse(JSON.stringify(rois));draw();
+};
+$("download").onclick=()=>{
+  if(!Object.keys(layouts).length){alert("설정을 먼저 저장하세요.");return;}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(layouts,null,2)+"\n"],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="layout.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+draw();
+</script>
+</html>

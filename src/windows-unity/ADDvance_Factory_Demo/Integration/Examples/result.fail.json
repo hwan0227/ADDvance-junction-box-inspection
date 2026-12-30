@@ -1,0 +1,6 @@
+{
+  "inspection_id": "JB-EXAMPLE-001",
+  "result": "FAIL",
+  "product_code": "FAIL2",
+  "failed_slots": [2]
+}

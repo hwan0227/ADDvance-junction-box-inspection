@@ -1,0 +1,262 @@
+{
+  "extraction": [
+    {
+      "name": "side_scale.py",
+      "type": "full",
+      "source": "붙여넣은 텍스트(1)(2).txt",
+      "start": 147,
+      "end": 192,
+      "notes": "11월 cat 출력 전문. 1,890바이트로 12월 ls -lh의 4.8K 파일과 다르므로 이전 판본으로만 보관.",
+      "path": "05_History/mic_1127/side_scale.py",
+      "bytes": 1890,
+      "lines": 46,
+      "sha256": "5f978cf486c9586385108ac672ebaf52686b0b5c1e5f0ddbe28f9172713b495e"
+    },
+    {
+      "name": "run_camera_colorreg_test.sh",
+      "type": "full",
+      "source": "붙여넣은 텍스트(1)(4).txt",
+      "start": 217,
+      "end": 231,
+      "notes": "12월 cat 출력 전문. inspector.py 내 WRAPPER 문자열과 대조 완료.",
+      "path": "01_MIC/addvance/sixslot_mic/run_camera_colorreg_test.sh",
+      "bytes": 703,
+      "lines": 15,
+      "sha256": "c97dbaa7f178ba6a53aa3cb0c82e8fbbd44f37acdfce26174af88c4a609d1a49"
+    },
+    {
+      "name": "inspect_demo_4slot_auto_v3.py",
+      "type": "full",
+      "source": "붙여넣은 텍스트(1)(6).txt",
+      "start": 225,
+      "end": 317,
+      "notes": "12월 cat 출력 전문. 3,671바이트로 ls -lh의 3.6K와 호환.",
+      "path": "01_MIC/addvance/sixslot_mic/inspect_demo_4slot_auto_v3.py",
+      "bytes": 3671,
+      "lines": 93,
+      "sha256": "e82241e04444191d16b22dfc4d16931e5c5ee37661080d9199d2712ea06c7d6e"
+    },
+    {
+      "name": "inspect_demo_4slot_v4.py",
+      "type": "full",
+      "source": "붙여넣은 텍스트(1)(7).txt",
+      "start": 167,
+      "end": 284,
+      "notes": "12월 cat 출력 전문. 4,831바이트로 ls -lh의 4.8K와 호환.",
+      "path": "01_MIC/addvance/sixslot_mic/inspect_demo_4slot_v4.py",
+      "bytes": 4831,
+      "lines": 118,
+      "sha256": "47ea6f57b30a074b78fb46788ba11cfd7de3d9d976867f5f338a34f4460ddf74"
+    },
+    {
+      "name": "inspector.py",
+      "type": "partial",
+      "source": "붙여넣은 텍스트(1)(5).txt",
+      "start": 1,
+      "end": 518,
+      "notes": "파일 첫머리가 잘려 threading으로 시작. 앞부분을 임의로 채우지 않음. 로그 (6) 1~172행은 이 로그 347~518행과 동일. 18,556바이트는 ls -lh의 20K보다 작음.",
+      "path": "06_Evidence/partial/inspector.py.part.txt",
+      "bytes": 18556,
+      "lines": 518,
+      "sha256": "5cbb9403230110c1d9f007ca83c4628793293707554dfca700331230e79598ba"
+    },
+    {
+      "name": "color_reg.py",
+      "type": "partial",
+      "source": "붙여넣은 텍스트(1)(4).txt",
+      "start": 27,
+      "end": 28,
+      "notes": "grep으로 확인된 원본 51~52행만 포함. 행 번호와 구분자만 제거. ls -lh의 전체 파일은 28K.",
+      "path": "06_Evidence/partial/color_reg.py.part.txt",
+      "bytes": 171,
+      "lines": 2,
+      "sha256": "97e98ee7dec18b2736fad3158efb644429bcbe77b7731f68bd2080c7c8513f98",
+      "segments": [
+        {
+          "source": "붙여넣은 텍스트(1)(4).txt",
+          "start": 27,
+          "end": 28,
+          "source_code_start": 51,
+          "source_code_end": 52
+        }
+      ]
+    },
+    {
+      "name": "run_camera_hub_test.sh",
+      "type": "partial",
+      "source": "붙여넣은 텍스트(1)(2).txt",
+      "start": 82,
+      "end": 82,
+      "notes": "11월 grep 결과에서 파일명·행 번호·구분자를 제거하고 확인된 원문만 순서대로 수록. 누락 구간은 비워 두지 않고 건너뜀. 원본 행 26. 여러 구간은 segments 참조.",
+      "path": "06_Evidence/partial/run_camera_hub_test.sh.part.txt",
+      "bytes": 51,
+      "lines": 1,
+      "sha256": "d2d509aee4b029ed0b9b7bb7146c2b138f039924470163cb262ae2b49e09aab3",
+      "segments": [
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 82,
+          "end": 82,
+          "source_code_start": 26,
+          "source_code_end": 26
+        }
+      ]
+    },
+    {
+      "name": "inspect_demo_4slot_auto.py",
+      "type": "partial",
+      "source": "붙여넣은 텍스트(1)(2).txt",
+      "start": 92,
+      "end": 93,
+      "notes": "11월 grep 결과에서 파일명·행 번호·구분자를 제거하고 확인된 원문만 순서대로 수록. 누락 구간은 비워 두지 않고 건너뜀. 원본 행 21~22, 56, 60~87. 여러 구간은 segments 참조.",
+      "path": "06_Evidence/partial/inspect_demo_4slot_auto.py.part.txt",
+      "bytes": 1304,
+      "lines": 31,
+      "sha256": "4a8405fdbd2e885318e873a7672fe189c3728aa36377976227160b2b30c0ba04",
+      "segments": [
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 92,
+          "end": 93,
+          "source_code_start": 21,
+          "source_code_end": 22
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 94,
+          "end": 94,
+          "source_code_start": 56,
+          "source_code_end": 56
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 212,
+          "end": 239,
+          "source_code_start": 60,
+          "source_code_end": 87
+        }
+      ]
+    },
+    {
+      "name": "inspect_demo_4slot_auto_v2.py",
+      "type": "partial",
+      "source": "붙여넣은 텍스트(1)(2).txt",
+      "start": 95,
+      "end": 96,
+      "notes": "11월 grep 결과에서 파일명·행 번호·구분자를 제거하고 확인된 원문만 순서대로 수록. 누락 구간은 비워 두지 않고 건너뜀. 원본 행 21~22, 56, 60~76, 78~92. 여러 구간은 segments 참조.",
+      "path": "06_Evidence/partial/inspect_demo_4slot_auto_v2.py.part.txt",
+      "bytes": 1446,
+      "lines": 35,
+      "sha256": "7a3eac2de01b773d7a81a7713901cb23521f12355deb92986a5dfaf4d0b75980",
+      "segments": [
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 95,
+          "end": 96,
+          "source_code_start": 21,
+          "source_code_end": 22
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 97,
+          "end": 97,
+          "source_code_start": 56,
+          "source_code_end": 56
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 241,
+          "end": 257,
+          "source_code_start": 60,
+          "source_code_end": 76
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 259,
+          "end": 273,
+          "source_code_start": 78,
+          "source_code_end": 92
+        }
+      ]
+    },
+    {
+      "name": "inspect_demo_4slot_v2.py",
+      "type": "partial",
+      "source": "붙여넣은 텍스트(1)(2).txt",
+      "start": 105,
+      "end": 105,
+      "notes": "11월 grep 결과에서 파일명·행 번호·구분자를 제거하고 확인된 원문만 순서대로 수록. 누락 구간은 비워 두지 않고 건너뜀. 원본 행 8, 30~31, 32~33, 34~40, 41, 42~51, 52~80. 여러 구간은 segments 참조.",
+      "path": "06_Evidence/partial/inspect_demo_4slot_v2.py.part.txt",
+      "bytes": 2540,
+      "lines": 52,
+      "sha256": "eb1630366a26c66b59bf660ff9bb4e9d54291f82e54889729a12fcd11f7dfcdf",
+      "segments": [
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 105,
+          "end": 105,
+          "source_code_start": 8,
+          "source_code_end": 8
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(3).txt",
+          "start": 108,
+          "end": 109,
+          "source_code_start": 30,
+          "source_code_end": 31
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 106,
+          "end": 107,
+          "source_code_start": 32,
+          "source_code_end": 33
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(3).txt",
+          "start": 112,
+          "end": 118,
+          "source_code_start": 34,
+          "source_code_end": 40
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 108,
+          "end": 108,
+          "source_code_start": 41,
+          "source_code_end": 41
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(3).txt",
+          "start": 120,
+          "end": 129,
+          "source_code_start": 42,
+          "source_code_end": 51
+        },
+        {
+          "source": "붙여넣은 텍스트(1)(2).txt",
+          "start": 349,
+          "end": 377,
+          "source_code_start": 52,
+          "source_code_end": 80
+        }
+      ]
+    }
+  ],
+  "snippets": [
+    {
+      "source": "붙여넣은 텍스트(1)(4).txt",
+      "start": 136,
+      "end": 169,
+      "path": "06_Evidence/stdin/stdin_4_136_169.txt",
+      "notes": "셸 래퍼 벤치마크용 Python 표준입력. 원본 파일명 없음. 프롬프트를 제거함."
+    },
+    {
+      "source": "붙여넣은 텍스트(1)(7).txt",
+      "start": 2,
+      "end": 47,
+      "path": "06_Evidence/stdin/stdin_7_2_47.txt",
+      "notes": "상시 검사 HTTP 벤치마크용 Python 표준입력. 원본 파일명 없음. 프롬프트를 제거함."
+    }
+  ]
+}

@@ -1,0 +1,518 @@
+threading
+import time
+import urllib.request
+from pathlib import Path
+
+NAME = "addvance-inspector"
+PORT = int(os.environ.get("INSPECTOR_PORT", "18777"))
+URL = "http://127.0.0.1:%d" % PORT
+DEFAULT_IMAGE = "ultralytics/ultralytics:latest-jetson-jetpack5"
+CAM_PATHS = {
+    "A": "/dev/v4l/by-id/usb-CN02KX4NLG0004ABK00_USB_Camera_CN02KX4NLG0004ABK00-video-index0",
+    "B": "/dev/v4l/by-id/usb-WITHROBOT_Inc._oCam-5CRO-U-C_SN_3FBF2001-video-index0",
+}
+CAM_HINT = {"A": "USB_Camera", "B": "oCam"}
+COLORS = ["RED", "ORANGE", "ORANGE", "YELLOW"]
+DEMO = "inspect_demo_4slot_auto_v3.py"
+MODEL = "../models/best.pt"
+SETTLE = float(os.environ.get("INSPECTOR_SETTLE", "0.5"))  # 요청 후 이 시간 뒤의 프레임만 사용
+HERE = Path(__file__).resolve().parent
+RUN = HERE / "run_camera_colorreg_test.sh"
+ORIG = HERE / "run_camera_colorreg_test_orig.sh"
+
+WRAPPER = """#!/bin/bash
+# 빠른 검사: 상시 서버(addvance-inspector)가 켜져 있으면 그걸 쓰고, 없으면 원래 방식으로 실행.
+# 원래 스크립트: run_camera_colorreg_test_orig.sh   되돌리기: python3 inspector.py --uninstall
+cd "$(dirname "$0")"
+python3 inspector.py "$@"
+rc=$?
+if [ $rc -eq 3 ]; then
+  echo "[inspector] 상시 서버 꺼져 있음 -> 기존 방식(docker 새로 실행)으로 검사"
+  exec bash run_camera_colorreg_test_orig.sh "$@"
+fi
+# wise-hook: 검사 성공 시 IoTSuite로 1건 전송 (백그라운드, 검사 속도 영향 없음)
+if [ $rc -eq 0 ] && [ -f wise_send.py ]; then
+  setsid nohup python3 wise_send.py >> wise_send.log 2>&1 < /dev/null &
+fi
+exit $rc
+"""
+
+
+# ---------------------------------------------------------------- 공통 HTTP
+def http(path, body=None, timeout=3.0):
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(URL + path, data=data,
+                                 headers={"Content-Type": "application/json"})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # 프록시 설정 무시
+    with opener.open(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+# ---------------------------------------------------------------- 서버 (컨테이너 안)
+class Tee:
+    def __init__(self):
+        self.parts = []
+
+    def write(self, s):
+        self.parts.append(s)
+        try:
+            sys.__stdout__.write(s)
+        except Exception:
+            pass
+        return len(s)
+
+    def flush(self):
+        try:
+            sys.__stdout__.flush()
+        except Exception:
+            pass
+
+    def isatty(self):
+        return False
+
+    def getvalue(self):
+        return "".join(self.parts)
+
+
+def log(msg):
+    sys.__stdout__.write("[inspector] %s\n" % msg)
+    sys.__stdout__.flush()
+
+
+def find_cam(name):
+    """by-id 경로가 그대로 있으면 그것, 없으면 이름 힌트로 다시 찾는다."""
+    env = os.environ.get("CAM_" + name)
+    if env:
+        return env
+    if os.path.exists(CAM_PATHS[name]):
+        return CAM_PATHS[name]
+    try:
+        for entry in sorted(os.listdir("/dev/v4l/by-id")):
+            if CAM_HINT[name] in entry and entry.endswith("index0"):
+                return "/dev/v4l/by-id/" + entry
+    except OSError:
+        pass
+    return CAM_PATHS[name]
+
+
+class Camera(threading.Thread):
+    """카메라를 열어 두고 계속 grab만 한다(디코딩은 검사 요청 때 한 장만)."""
+
+    def __init__(self, name):
+        super().__init__(daemon=True)
+        self.name = name
+        self.cap = None
+        self.lock = threading.Lock()
+        self.last = 0.0
+        self.opened_at = 0.0
+        self.path = CAM_PATHS[name]
+        self.state = ""
+
+    def note(self, state):
+        if state != self.state:
+            self.state = state
+            log("카메라 %s: %s" % (self.name, state))
+
+    def open(self):
+        import cv2
+        self.path = find_cam(self.name)
+        if not os.path.exists(self.path):
+            self.note("없음 (%s) - USB 확인" % self.path)
+            return False
+        real = os.path.realpath(self.path)
+        m = re.search(r"video(\d+)$", real)
+        cap = cv2.VideoCapture(int(m.group(1)) if m else real, cv2.CAP_V4L2)
+        if not cap.isOpened():
+            cap.release()
+            self.note("열기 실패 (%s)" % real)
+            return False
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        self.cap = cap
+        self.opened_at = time.time()
+        self.note("열림 %s (%dx%d)" % (real, cap.get(cv2.CAP_PROP_FRAME_WIDTH),
+                                      cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+        return True
+
+    def run(self):
+        fails = 0
+        while True:
+            if self.cap is None:
+                if not self.open():
+                    time.sleep(2.0)
+                    continue
+                fails = 0
+            with self.lock:
+                ok = self.cap.grab()
+            if ok:
+                self.last = time.time()
+                fails = 0
+                continue
+            fails += 1
+            time.sleep(0.05)
+            if fails > 40:  # 약 2초 동안 프레임 없음 → 다시 열기 (USB 재연결 대응)
+                with self.lock:
+                    self.cap.release()
+                    self.cap = None
+                self.note("프레임 끊김 - 다시 여는 중")
+                time.sleep(1.0)
+
+    def frame(self, after, timeout=6.0):
+        after = max(after, self.opened_at + 1.0)  # 막 다시 열렸으면 노출 안정 1초
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self.cap is not None and self.last >= after:
+                with self.lock:
+                    if self.cap is not None:
+                        ok, img = self.cap.retrieve()
+                        if ok and img is not None:
+                            return img
+            time.sleep(0.02)
+        return None
+
+    def age(self):
+        return None if not self.last else round(time.time() - self.last, 2)
+
+
+class TestCamera:
+    """로컬 시험용: INSPECTOR_TEST_IMAGES=A.jpg,B.jpg"""
+
+    def __init__(self, name, path):
+        self.name, self.path = name, path
+
+    def start(self):
+        pass
+
+    def frame(self, after, timeout=6.0):
+        import cv2
+        return cv2.imread(self.path)
+
+    def age(self):
+        return 0.0
+
+
+class Server:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.ready = False
+        self.cams = {}
+        self.workdir = os.getcwd()
+        self.root = os.path.dirname(os.path.realpath(self.workdir))
+        self.model_note = "로드 전"
+        self.count = 0
+        self.last_start = 0.0
+
+    # --- 준비
+    def setup(self):
+        test = os.environ.get("INSPECTOR_TEST_IMAGES")
+        for i, name in enumerate(("A", "B")):
+            cam = TestCamera(name, test.split(",")[i]) if test else Camera(name)
+            cam.start()
+            self.cams[name] = cam
+        if self.workdir not in sys.path:
+            sys.path.insert(0, self.workdir)
+        with self.lock:
+            self.patch_yolo()
+            self.ready = True
+        log("준비 완료 (port %d)" % PORT)
+
+    def patch_yolo(self):
+        """YOLO(경로)를 한 번만 로드하고 재사용 (파일이 바뀌면 다시 로드)."""
+        t = time.time()
+        try:
+            import numpy as np
+            import ultralytics
+        except Exception as error:
+            self.model_note = "ultralytics 없음: %s" % error
+            log(self.model_note)
+            return
+        original = ultralytics.YOLO
+        cache = {}
+
+        def YOLO(model="yolo11n.pt", *args, **kwargs):
+            path = str(model)
+            mtime = os.path.getmtime(path) if os.path.exists(path) else 0
+            key = (os.path.realpath(path), mtime, args, tuple(sorted(kwargs.items())))
+            if key not in cache:
+                cache[key] = original(model, *args, **kwargs)
+            return cache[key]
+
+        ultralytics.YOLO = YOLO
+        try:
+            model = YOLO(MODEL)
+            model.predict(np.zeros((480, 640, 3), np.uint8), verbose=False)
+            self.model_note = "best.pt 로드·예열 완료 (%.1fs)" % (time.time() - t)
+        except Exception as error:
+            self.model_note = "예열 실패(검사 때 로드): %s" % error
+        log(self.model_note)
+
+    # --- 검사 1회
+    def purge(self):
+        """프로젝트 모듈만 새로 읽게 한다(--setup 결과, 코드 수정 즉시 반영). torch 등은 유지."""
+        for key, mod in list(sys.modules.items()):
+            path = getattr(mod, "__file__", None) or ""
+            if path and os.path.realpath(path).startswith(self.root + os.sep):
+                del sys.modules[key]
+
+    def capture(self):
+        import cv2
+        asked = time.time() + SETTLE
+        frames = {}
+        for name in ("A", "B"):
+            img = self.cams[name].frame(asked)
+            if img is None:
+                print("[CAPTURE] %s: 프레임 없음 (%s) - 카메라를 앞서 사용한 USB 포트에 꽂고 "
+                      "python3 inspector.py --start 를 다시 실행하세요" % (name, self.cams[name].path),
+                      flush=True)
+                return False
+            h, w = img.shape[:2]
+            print("[CAPTURE] %s: actual %dx%d" % (name, w, h), flush=True)
+            frames[name] = img
+        os.makedirs("camera_pair", exist_ok=True)
+        for name in ("A", "B"):
+            path = "camera_pair/%s.jpg" % name
+            cv2.imwrite(path, frames[name])
+            print("새 사진 저장: %s" % path, flush=True)
+        return True
+
+    def inspect(self, colors, extra, inspection_id):
+        import atexit
+        import runpy
+        import traceback
+        from contextlib import redirect_stderr, redirect_stdout
+
+        out = Tee()
+        rc = 0
+        t0 = time.time()
+        with self.lock, redirect_stdout(out), redirect_stderr(out):
+            wait = 1.05 - (time.time() - self.last_start)  # 검사 ID(초 단위)가 겹치지 않게
+            if wait > 0:
+                time.sleep(wait)
+            self.last_start = time.time()
+            os.chdir(self.workdir)
+            saved_id = os.environ.pop("INSPECTION_ID", None)
+            if inspection_id:
+                os.environ["INSPECTION_ID"] = inspection_id
+            pending = []
+            real_register = atexit.register
+            try:
+                self.purge()
+                import color_reg
+                color_reg.install()
+                import result_out
+                result_out.install()
+                if not self.capture():
+                    return 2, out.getvalue()
+
+                def register(func, *a, **k):  # result_out 요약은 '프로세스 종료' 대신 검사 끝에 출력
+                    pending.append((func, a, k))
+                    return func
+
+                atexit.register = register
+                sys.argv = [DEMO, "--colors"] + list(colors) + list(extra)
+                try:
+                    runpy.run_path(DEMO, run_name="__main__")
+                except SystemExit as stop:
+                    if stop.code is None or isinstance(stop.code, int):
+                        rc = stop.code or 0
+                    else:
+                        print(stop.code)
+                        rc = 1
+            except Exception:
+                traceback.print_exc()
+                rc = 1
+            finally:
+                atexit.register = real_register
+                for func, a, k in pending:
+                    try:
+                        func(*a, **k)
+                    except Exception:
+                        traceback.print_exc()
+                os.environ.pop("INSPECTION_ID", None)
+                if saved_id is not None:
+                    os.environ["INSPECTION_ID"] = saved_id
+            self.count += 1
+            print("[inspector] 상시 서버 검사 %.1fs (#%d)" % (time.time() - t0, self.count), flush=True)
+        return rc, out.getvalue()
+
+    def status(self):
+        return {"ok": True, "ready": self.ready, "model": self.model_note, "count": self.count,
+                "busy": self.lock.locked(),
+                "cams": {n: {"path": getattr(c, "path", ""), "frame_age_s": c.age()}
+                         for n, c in self.cams.items()}}
+
+
+def serve():
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    server = Server()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def reply(self, obj, code=200):
+            data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            if self.path == "/ping":
+                self.reply(server.status())
+            else:
+                self.reply({"error": "not found"}, 404)
+
+        def do_POST(self):
+            if self.path != "/inspect":
+                return self.reply({"error": "not found"}, 404)
+            n = int(self.headers.get("Content-Length") or 0)
+            req = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+            rc, text = server.inspect(req.get("colors") or COLORS, req.get("extra") or [],
+                                      req.get("inspection_id"))
+            self.reply({"rc": rc, "log": text})
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    log("서버 시작, 카메라·모델 준비 중 ...")
+    server.setup()
+    while True:
+        time.sleep(3600)
+
+
+# ---------------------------------------------------------------- 클라이언트 (호스트)
+def client(colors, extra):
+    try:
+        state = http("/ping", timeout=2)
+    except Exception:
+        return 3  # 서버 없음 → 래퍼가 원래 방식으로 실행
+    deadline = time.time() + 90
+    while not state.get("ready") and time.time() < deadline:
+        time.sleep(1)
+        state = http("/ping", timeout=2)
+    body = {"colors": colors, "extra": extra, "inspection_id": os.environ.get("INSPECTION_ID")}
+    try:
+        res = http("/inspect", body, timeout=140)
+    except Exception as error:
+        print("[inspector] 상시 서버 응답 없음: %s  (python3 inspector.py --start 로 재시작)" % error,
+              flush=True)
+        return 1
+    sys.stdout.write(res["log"])
+    sys.stdout.flush()
+    return int(res.get("rc") or 0)
+
+
+# ---------------------------------------------------------------- 관리 (호스트)
+def sudo(*cmd, quiet=False):
+    kw = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL} if quiet else {}
+    return subprocess.run(["sudo"] + list(cmd), **kw).returncode
+
+
+def image_name():
+    for path in (ORIG, RUN):
+        try:
+            m = re.search(r"ultralytics/ultralytics:[\w.\-]+", path.read_text(encoding="utf-8"))
+            if m:
+                return m.group(0)
+        except OSError:
+            pass
+    return DEFAULT_IMAGE
+
+
+def start():
+    sudo("docker", "rm", "-f", NAME, quiet=True)
+    image = image_name()
+    cmd = ["docker", "run", "-d", "--name", NAME, "--restart", "unless-stopped",
+           "--runtime", "nvidia", "--network", "host", "--privileged", "-v", "/dev:/dev",
+           "-v", "%s:/workspace" % HERE.parent, "-w", "/workspace/%s" % HERE.name,
+           "-e", "PYTHONUNBUFFERED=1", image, "python3", "-u", "inspector.py", "--serve"]
+    print("상시 서버 시작: %s" % image, flush=True)
+    if sudo(*cmd) != 0:
+        print("도커 실행 실패", flush=True)
+        return 1
+    print("카메라 열고 모델 올리는 중 (처음 한 번만 30~90초) ...", flush=True)
+    for _ in range(180):
+        time.sleep(1)
+        try:
+            state = http("/ping", timeout=2)
+        except Exception:
+            continue
+        if state.get("ready"):
+            time.sleep(2)
+            return status()
+    print("시간 초과. 로그:", flush=True)
+    sudo("docker", "logs", "--tail", "40", NAME)
+    return 1
+
+
+def status():
+    try:
+        state = http("/ping", timeout=2)
+    except Exception:
+        print("상시 서버: 꺼짐  (켜기: python3 inspector.py --start)")
+        return 1
+    print("상시 서버: 켜짐  준비=%s  검사 %d회  모델: %s" % (state["ready"], state["count"], state["model"]))
+    bad = False
+    for name, cam in sorted(state["cams"].items()):
+        age = cam["frame_age_s"]
+        ok = age is not None and age < 2
+        bad |= not ok
+        print("  카메라 %s: %s  (%s)" % (name, "OK" if ok else "프레임 없음", cam["path"]))
+    if bad:
+        print("  -> USB 확인 후 python3 inspector.py --start")
+    return 1 if bad else 0
+
+
+def install():
+    if not ORIG.exists():
+        text = RUN.read_text(encoding="utf-8")
+        if "inspector.py" in text:
+            print("원본 백업(run_camera_colorreg_test_orig.sh)이 없는데 이미 교체돼 있음. 중단.")
+            return 1
+        shutil.copy2(RUN, ORIG)
+        print("원본 백업: %s" % ORIG.name)
+    else:
+        print("원본 백업 이미 있음: %s" % ORIG.name)
+    RUN.write_text(WRAPPER, encoding="utf-8")
+    RUN.chmod(0o755)
+    print("교체: %s -> 상시 서버 사용 (서버 꺼져 있으면 자동으로 원래 방식)" % RUN.name)
+    return start()
+
+
+def uninstall():
+    sudo("docker", "rm", "-f", NAME, quiet=True)
+    if ORIG.exists():
+        shutil.copy2(ORIG, RUN)
+        print("원래 run_camera_colorreg_test.sh 복구, 상시 서버 끔")
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser()
+    g = p.add_mutually_exclusive_group()
+    for flag in ("serve", "install", "start", "stop", "status", "uninstall"):
+        g.add_argument("--" + flag, action="store_true")
+    p.add_argument("--colors", nargs=4, default=COLORS)
+    a, extra = p.parse_known_args()
+    if a.serve:
+        return serve()
+    if a.install:
+        return install()
+    if a.start:
+        return start()
+    if a.stop:
+        sudo("docker", "rm", "-f", NAME, quiet=True)
+        print("상시 서버 끔 (카메라 해제)")
+        return 0
+    if a.status:
+        return status()
+    if a.uninstall:
+        return uninstall()
+    return client(a.colors, extra)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

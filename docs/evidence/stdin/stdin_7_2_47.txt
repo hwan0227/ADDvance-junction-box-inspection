@@ -1,0 +1,46 @@
+import urllib.request
+import json
+import time
+import statistics
+
+url = "http://127.0.0.1:18777"
+times = []
+
+print(json.load(urllib.request.urlopen(url+"/ping")))
+
+for i in range(10):
+    req = urllib.request.Request(
+        url+"/inspect",
+        data=b"{}",
+        headers={"Content-Type":"application/json"}
+    )
+
+    t = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=150) as res:
+        result = json.load(res)
+    ms = (time.perf_counter()-t)*1000
+
+    log = result["log"]
+    print(f"\n===== {i+1}/10 : {ms:.1f} ms =====")
+
+    if result["rc"] != 0:
+        print(log)
+        break
+
+    times.append(ms)
+
+    for line in log.splitlines():
+        if any(k in line for k in [
+            "상단 위치", "top:", "제품 최종",
+            "[inspector]", "슬롯 ", "위치 확인 실패"
+        ]):
+            print(line)
+
+    time.sleep(1)
+
+if times:
+    print("\n===== HTTP BENCHMARK =====")
+    print(f"평균: {statistics.mean(times):.1f} ms")
+    print(f"중앙값: {statistics.median(times):.1f} ms")
+    print(f"최소: {min(times):.1f} ms")
+    print(f"최대: {max(times):.1f} ms")

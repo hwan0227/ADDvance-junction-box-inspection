@@ -1,0 +1,2 @@
+PARTIAL_PX = 12.0    # 다른 슬롯보다 이만큼 이상 위로 튀어나오면 PARTIAL
+SEATED_PX = 9.0     # 이 이내면 SEATED, 그 사이는 REVIEW(VLM 재검토)

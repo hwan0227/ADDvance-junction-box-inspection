@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "A": {"ratings": [10, 5, 5, 20]},
+    "B": {"ratings": [20, 5, 15, 10]},
+    "C": {"ratings": [20, 5, 10, 10]}
+  },
+  "colors": {"fuse_orange": 5, "fuse_red": 10, "fuse_blue": 15, "fuse_yellow": 20}
+}
